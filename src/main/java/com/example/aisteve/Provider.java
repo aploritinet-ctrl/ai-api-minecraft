@@ -1,7 +1,7 @@
 package com.example.aisteve;
 
 public enum Provider {
-    GEMINI("Gemini", "gemini-2.5-flash", "https://generativelanguage.googleapis.com"),
+    GEMINI("Gemini", "gemini-3.6-flash", "https://generativelanguage.googleapis.com"),
     OPENAI("OpenAI-совместимый (OpenAI, OpenRouter, DeepSeek, Groq, Ollama...)", "gpt-4o-mini", "https://api.openai.com/v1"),
     ANTHROPIC("Anthropic (Claude)", "claude-sonnet-5-5", "https://api.anthropic.com");
 

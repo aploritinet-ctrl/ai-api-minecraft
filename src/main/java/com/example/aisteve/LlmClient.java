@@ -39,13 +39,50 @@ public class LlmClient {
                 case OPENAI -> openai(c, history, context);
                 case ANTHROPIC -> anthropic(c, history, context);
             };
-            return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenApply(r -> {
+            return send(req, 1).thenApply(r -> {
                 try {
-                    if (r.statusCode() / 100 != 2) return err("Ошибка API " + r.statusCode() + " (проверь ключ/модель)");
+                    if (r.statusCode() / 100 != 2) return err(describe(r));
                     return parse(extractText(c.provider(), r.body()));
                 } catch (Exception e) { return err("Не смог разобрать ответ: " + e.getMessage()); }
             }).exceptionally(e -> err("Сеть: " + e.getMessage()));
         } catch (Exception e) { return CompletableFuture.completedFuture(err(e.getMessage())); }
+    }
+
+    /** Отправка с повтором при перегрузке сервера (429, 500, 502, 503, 504): до 4 попыток. */
+    static CompletableFuture<HttpResponse<String>> send(HttpRequest req, int attempt) {
+        return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenCompose(r -> {
+            int code = r.statusCode();
+            boolean retry = code == 429 || code == 500 || code == 502 || code == 503 || code == 504;
+            if (retry && attempt < 4) {
+                java.util.concurrent.Executor delayed = CompletableFuture.delayedExecutor(
+                        2L * attempt, java.util.concurrent.TimeUnit.SECONDS);
+                return CompletableFuture.supplyAsync(() -> null, delayed).thenCompose(x -> send(req, attempt + 1));
+            }
+            return CompletableFuture.completedFuture(r);
+        });
+    }
+
+    /** Текст ошибки: код + сообщение от сервера (то, что написал Google/OpenAI/Anthropic). */
+    static String describe(HttpResponse<String> r) {
+        String msg = "";
+        try {
+            JsonObject o = JsonParser.parseString(r.body()).getAsJsonObject();
+            JsonElement e = o.get("error");
+            if (e != null && e.isJsonObject() && e.getAsJsonObject().has("message"))
+                msg = e.getAsJsonObject().get("message").getAsString();
+            else if (e != null && e.isJsonPrimitive()) msg = e.getAsString();
+        } catch (Exception ignored) {
+            msg = r.body() == null ? "" : r.body();
+        }
+        if (msg.length() > 200) msg = msg.substring(0, 200) + "...";
+        String hint = switch (r.statusCode()) {
+            case 400, 401, 403 -> " (проверь ключ)";
+            case 404 -> " (проверь модель и URL)";
+            case 429 -> " (лимит запросов, подожди)";
+            case 500, 502, 503, 504 -> " (сервер перегружен, попробуй позже или другую модель)";
+            default -> "";
+        };
+        return "Ошибка API " + r.statusCode() + hint + (msg.isEmpty() ? "" : ": " + msg);
     }
 
     static HttpRequest gemini(Config c, List<String[]> h, String ctx) {
