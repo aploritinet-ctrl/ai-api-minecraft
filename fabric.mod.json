@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "aisteve",
+  "version": "1.0.0",
+  "name": "AI Steve",
+  "description": "Press Q, pick an AI provider, enter API key, spawn AI Steve that executes plans.",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.example.aisteve.AiSteveMod"],
+    "client": ["com.example.aisteve.AiSteveClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
