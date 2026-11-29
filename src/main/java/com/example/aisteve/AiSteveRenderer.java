@@ -14,5 +14,7 @@ public class AiSteveRenderer extends HumanoidMobRenderer<AiSteveEntity, Humanoid
         super(ctx, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.PLAYER)), 0.5f);
     }
     @Override public HumanoidRenderState createRenderState() { return new HumanoidRenderState(); }
-    @Override public Identifier getTextureLocation(HumanoidRenderState s) { return STEVE; }
+    @Override public Identifier getTextureLocation(HumanoidRenderState s) {
+        return ClientHandler.skin != null ? ClientHandler.skin : STEVE;
+    }
 }
